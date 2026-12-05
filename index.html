@@ -496,8 +496,8 @@ function drawMonthCell(c,r,dd,ds,inMonth,isToday){c.save();c.beginPath();c.rect(
   const hn=holiday(dd);if(hn){const hx=r.x+13+c.measureText(n).width;c.font=`500 11px ${FS}`;clipText(c,hn,hx,r.y+20,r.x+r.w-hx-4)}
   /* 下から台数計（選択・選択外・全体の順）。文字は幅に収まる大きさまで縮める */
   const groups=totGroups(strokes('vday:'+ds))||[],LH=16,W=r.w-12;let by=r.y+r.h-5-(groups.length-1)*LH;
-  for(const g of groups){const t=g.p.join(' ');let fs=13;c.font=`700 ${fs}px ${FS}`;while(fs>9&&c.measureText(t).width>W){fs-=.5;c.font=`700 ${fs}px ${FS}`}
-    c.fillStyle=g.col;clipText(c,t,r.x+6,by,W);by+=LH}
+  for(const g of groups){const t=g.p.join(' ');let fs=13;c.font=`700 ${fs}px ${FS}`;while(fs>9&&richW(c,t)>W){fs-=.5;c.font=`700 ${fs}px ${FS}`}
+    c.fillStyle=g.col;if(richW(c,t)<=W)richText(c,t,r.x+6,by);else clipText(c,t,r.x+6,by,W);by+=LH}
   /* 上から予定。入りきらない分は「他◯件」 */
   const list=occOn(ds).concat(gOn(ds)).sort((a,b)=>(b.e.allDay-a.e.allDay)||((a.e.start||'')<(b.e.start||'')?-1:(a.e.start||'')>(b.e.start||'')?1:0));
   const RH=16,top=r.y+27,bot=r.y+r.h-6-groups.length*LH,max=Math.max(0,Math.floor((bot-top)/RH)),over=list.length>max,shown=over?list.slice(0,Math.max(0,max-1)):list;
@@ -526,7 +526,12 @@ const stampExtras=s=>{const a={};for(const u of EXTRAS)if(s.v&&s.v[u])a[u]=s.v[u
 const stampLabel=s=>[...Object.entries(stampSizes(s)).map(([k,a])=>stampText(a,k)),stampText(stampExtras(s))].filter(Boolean).join('・');
 const STF=`700 9.5px ${FS}`,STH=14,TDF=`500 11.5px ${FS}`;
 const measCtx=document.createElement('canvas').getContext('2d');
-function stampWidth(s){measCtx.font=STF;return measCtx.measureText(stampLabel(s)).width+10}
+/* 「L+1」「L−1」の記号だけ小さく描く（文字の7割強）。幅もそれに合わせて測る */
+const SIGN=/([+−])/,signFont=f=>f.replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(n*.72).toFixed(2)+'px');
+function richW(c,s){const f=c.font;let w=0;for(const p of s.split(SIGN)){if(!p)continue;if(p==='+'||p==='−'){c.font=signFont(f);w+=c.measureText(p).width;c.font=f}else w+=c.measureText(p).width}return w}
+function richText(c,s,x,y){const f=c.font,fs=parseFloat(f.match(/(\d+(?:\.\d+)?)px/)[1]),dy=c.textBaseline==='alphabetic'?-fs*.12:0;
+  for(const p of s.split(SIGN)){if(!p)continue;if(p==='+'||p==='−'){c.font=signFont(f);c.fillText(p,x,y+dy);x+=c.measureText(p).width;c.font=f}else{c.fillText(p,x,y);x+=c.measureText(p).width}}return x}
+function stampWidth(s){measCtx.font=STF;return richW(measCtx,stampLabel(s))+10}
 /* 札の種類：set＝設置のみ（青）、kou＝交換（オレンジ）、hiki＝引上のみ（緑）。古い札の sel:true は交換として扱う */
 /* 札の色は種類と関係なく、青＝そのまま、薄い黄色＝タップした札（sel:true）。設置のみは「L+1」、引上のみは「L−1」の形で見分ける。緑は使わない */
 const KINDS={set:{name:'設置のみ',tot:'#2f5fa3'},kou:{name:'交換',tot:'#b4620f'},hiki:{name:'引上のみ',tot:'#2f5fa3'}};
@@ -534,7 +539,7 @@ const STC={off:{fill:'#e2ebf7',line:'#7f9cc7',ink:'#1f3d6e',lw:.8},on:{fill:'#ff
 const kindOf=s=>s.kind||(s.k==='out'?'hiki':s.k==='in'?'set':'kou');  // 種類のない古い札は交換として読む（k:'in'|'out' は 10/30 の一時版の札）
 function drawStamp(c,s){const w=s.bw,y=s.y-STH/2,k=STC[s.sel?'on':'off'];c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';
   c.fillStyle=k.fill;c.strokeStyle=k.line;c.lineWidth=k.lw;c.beginPath();c.roundRect?c.roundRect(s.x,y,w,STH,4):c.rect(s.x,y,w,STH);c.fill();c.stroke();
-  c.fillStyle=k.ink;c.font=STF;c.textBaseline='middle';c.fillText(stampLabel(s),s.x+5,s.y+.5);c.restore()}
+  c.fillStyle=k.ink;c.font=STF;c.textBaseline='middle';richText(c,stampLabel(s),s.x+5,s.y+.5);c.restore()}
 /* 台数計：1段目＝その日の全体（黒）、2段目＝タップした札の合計（赤）、3段目＝それ以外の札の合計（緑）。
    2・3段目はタップした札が1枚でもあるときだけ出す。各段とも種類ごとに分け、札と同じ記号を付ける（交換＝なし → 引上のみ＝− → 設置のみ＝＋） */
 function totGroups(list){const sum={kou:{},hiki:{},set:{}},sel={kou:{},hiki:{},set:{}};let any=false;
@@ -552,13 +557,13 @@ function drawTotals(c,r,zw,list){const groups=totGroups(list);
   if(!groups){c.fillStyle=RULE_STRONG;c.font=`500 10px ${FS}`;c.fillText('—',8,TOT0+44);c.restore();return}
   let L=[];
   for(const[fs,sep]of[[15,'  '],[13.5,' '],[12,' '],[10.5,' ']]){c.font=`700 ${fs}px ${FS}`;L=[];
-    for(const g of groups){let l=null;for(const p of g.p){const s=l==null?p:l+sep+p;if(l!=null&&c.measureText(s).width>zw-10){L.push({s:l,col:g.col});l=p}else l=s}L.push({s:l,col:g.col})}
+    for(const g of groups){let l=null;for(const p of g.p){const s=l==null?p:l+sep+p;if(l!=null&&richW(c,s)>zw-10){L.push({s:l,col:g.col});l=p}else l=s}L.push({s:l,col:g.col})}
     if(L.length<=Math.min(4,Math.floor((TD0-TOT0-8)/(fs+1))))break}   /* 欄に収まる中で一番大きい文字にする（折り返しも可） */
   /* 欄の高さ72に収まるよう行間を決める。3行以上は「台数計」の見出しを隠して上から詰める */
   const fs=parseFloat(c.font.match(/(\d+(\.\d+)?)px/)[1]),n=Math.min(L.length,4);let y0,dy=Math.min(fs+3,(TD0-TOT0-8)/Math.max(n,1));
   if(n===1)y0=TOT0+44;else if(n===2)y0=TOT0+36;
   else{c.fillStyle='#f2f5f9';c.fillRect(1,TOT0+1,zw-2,13);y0=TOT0+4+dy-2}
-  L.slice(0,4).forEach((o,i)=>{c.fillStyle=o.col;c.fillText(o.s,6,y0+i*dy)});
+  L.slice(0,4).forEach((o,i)=>{c.fillStyle=o.col;richText(c,o.s,6,y0+i*dy)});
   c.restore()}
 /* k は線幅の倍率。日付の列（vday:）では 1/拡大率 にして、週間でもデイリーでも同じ太さに見せる */
 function drawStroke(c,s,k=1){
