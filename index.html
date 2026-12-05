@@ -154,6 +154,60 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .vis{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:520px){.seg button{padding:0 9px}.title{font-size:15px}.hide-sm{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== 見た目の調整（YOHAKU風：色の面で区切る・大きな角丸・押すと弾む）。配置と書き込みの座標は変えない ===== */
+:root{
+  --desk:#DDE4DF; --bar:#F5FBF7; --line:#C0C9C3; --fg:#171D1A; --muted:#404944;
+  --accent:#1F6B54; --accent-ink:#ffffff; --chip:#E9EFEB; --warn:#BA1A1A;
+  --sec-c:#CDE9DD; --on-sec-c:#082019; --pc:#A8F2D5; --on-pc:#002117;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --font-ui:"Hiragino Sans","Zen Kaku Gothic New","Noto Sans JP",system-ui,sans-serif;
+  --font-num:"Hiragino Sans","Zen Kaku Gothic New",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --desk:#060908; --bar:#0F1512; --line:#404944; --fg:#DEE4DF; --muted:#C0C9C3;
+  --accent:#8CD5B9; --accent-ink:#002117; --chip:#1B211E; --warn:#FFB4AB;
+  --sec-c:#344C43; --on-sec-c:#CDE9DD; --pc:#00513E; --on-pc:#A8F2D5}}
+:root[data-theme="dark"]{
+  --desk:#060908; --bar:#0F1512; --line:#404944; --fg:#DEE4DF; --muted:#C0C9C3;
+  --accent:#8CD5B9; --accent-ink:#002117; --chip:#1B211E; --warn:#FFB4AB;
+  --sec-c:#344C43; --on-sec-c:#CDE9DD; --pc:#00513E; --on-pc:#A8F2D5}
+.bar{border-bottom:0;padding-block:10px 12px;gap:10px;border-radius:0 0 28px 28px}
+button,.btn{border-radius:20px;min-height:40px;font-weight:500;transition:border-radius .3s var(--spring),transform .3s var(--spring),background-color .2s}
+button:active,.btn:active{transform:scale(.96);border-radius:12px}
+button:hover,.btn:hover{background:var(--chip)}
+.seg{border-radius:24px;padding:4px;background:var(--chip)}
+.seg button{border-radius:20px;min-height:34px;padding:0 14px}
+.seg button[aria-pressed="true"]{background:var(--sec-c);color:var(--on-sec-c);box-shadow:none;font-weight:700}
+.title{font-weight:600;font-size:18px;letter-spacing:.01em;border-radius:20px}
+.today{border:0;background:var(--chip);font-size:13px;padding:0 14px}
+.tools{gap:6px}
+.tool{padding:0 14px}
+.tool[aria-pressed="true"]{background:var(--sec-c);color:var(--on-sec-c);font-weight:700}
+.sep{background:var(--line);opacity:.7}
+.sw{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw[aria-pressed="true"]{border-color:var(--accent);transform:scale(1.08)}
+.sz[aria-pressed="true"]{background:var(--sec-c);color:var(--on-sec-c)}
+select{border-radius:20px;background:var(--chip)}
+#stage{padding-block:16px max(24px,env(safe-area-inset-bottom,0px))}
+#sheet{box-shadow:none;border-radius:28px;overflow:hidden}
+.hint{border:0;background:var(--sec-c);color:var(--on-sec-c);border-radius:22px;padding:12px 10px 12px 18px}
+.primary{background:var(--accent);color:var(--accent-ink)}
+#menu{border:0;border-radius:28px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+#evCard,#gCard,#tdCard,#clkCard{border:0;border-radius:28px}
+#stampCard{border:0;border-radius:28px;border-top:6px solid #3b6fb6}
+#stampCard.kou{border-top-color:#d07a1f}
+.stype button{border-radius:18px}
+.srow button{border-radius:20px}
+#toast{border-radius:20px}
+
+#prev,#next{width:40px;min-width:40px;height:40px;padding:0;border-radius:50%;background:var(--chip)}
+#prev svg,#next svg{width:22px;height:22px;stroke-width:2.2}
+.nav{gap:6px}
+.tools{background:var(--chip);border-radius:26px;padding:3px 4px;gap:2px;align-self:flex-start}
+.tool{padding:0 10px}
+.sw{width:26px;height:26px;min-width:26px;min-height:26px}
+.tool[aria-pressed="false"]:hover{background:var(--bar)}
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}</style>
 </head>
@@ -272,9 +326,9 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 (()=>{
 'use strict';
 /* ---------- 定数 ---------- */
-const PAPER='#fcfcfa', RULE='#d5dae2', DOT='#bcc3ce', INK='#2b313d', MUTED='#7b8494', ACCENT='#2d4f86', SAT='#2f5fb0', SUN='#c2413b';
-const FD='"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
-const FS='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif';
+const PAPER='#fcfdfc', RULE='#dde4df', DOT='#b9c4bd', INK='#171D1A', MUTED='#5d6761', ACCENT='#1F6B54', SAT='#2f5fb0', SUN='#c2413b';
+const FD='"Hiragino Sans","Zen Kaku Gothic New",sans-serif';
+const FS='"Hiragino Sans","Zen Kaku Gothic New","Noto Sans JP",sans-serif';
 const COLORS={pen:['#1d2433','#2d4f86','#c2413b','#2f7d55'],hl:['#f5d33f','#f29bb8','#8cc8f0','#a8e08c']};
 const SIZES={pen:[1.4,2.4,4],hl:[10,16,24],eraser:[8,16,30]};
 const EXTRAS=['BD','DC','カゴ'];                          // 札に入れられるサイズ以外の品。種類（設置のみ等）の記号は付けない
@@ -344,7 +398,8 @@ let pdfList=[]; const pdfDocs=new Map(), bmpCache=new Map(), pdfLinks=new Map();
 let cur=null, K=1, undoS=[], redoS=[];
 
 /* ---------- ページ定義（週間バーチカル・横向き。土日の時間帯は方眼） ---------- */
-const TODAY_TINT='#e9ebee', WEEK_TINT='#eef3fa', HOL_TINT='#fdeeee', RULE_STRONG='#aeb7c4', GRID='#d3e0ec';
+const CHIP='#E9EFEB', CHIP_HI='#CDE9DD', CHIP_INK='#0B3B2C';
+const TODAY_TINT='#e9ebee', WEEK_TINT='#e1efe8', HOL_TINT='#fdeeee', RULE_STRONG='#b4bfb8', GRID='#dbe5df';
 const COLH=950, ALLD=46, T0=50, H0=6, HOURS=18, HH=670/18, TOT0=720, TD0=792;   // 1日の縦列（ゾーン単位）。TOT0〜TD0が台数の合計欄
 const COLW=164.5, DSCALE=2.2;                                             // 平日列の幅とデイリーでの拡大率
 const isWknd=d=>d.getDay()===0||d.getDay()===6;
@@ -367,9 +422,9 @@ function dayColBg(c,r,zw,tint,grid,soft,ds){
     c.lineWidth=(H0+i===12?1.6:1)*lw;hline(c,0,zw,y);c.lineWidth=lw;
     if(i<HOURS){c.setLineDash([1.5,2.5]);c.strokeStyle=RULE;hline(c,0,zw,y+HH/2)}}
   else for(let i=0;i<=ROWS;i++){c.strokeStyle=(i===0||i===ROWS)?RULE_STRONG:RULE;hline(c,0,zw,T0+i*ROWH)}
-  c.setLineDash([]);c.lineWidth=lw;c.fillStyle='#f2f5f9';c.fillRect(0,TOT0,zw,TD0-TOT0);c.strokeStyle=RULE_STRONG;hline(c,0,zw,TOT0);hline(c,0,zw,TD0);
+  c.setLineDash([]);c.lineWidth=lw;c.fillStyle='#EFF5F1';c.fillRect(0,TOT0,zw,TD0-TOT0);c.strokeStyle=RULE_STRONG;hline(c,0,zw,TOT0);hline(c,0,zw,TD0);
   c.fillStyle=MUTED;c.font=`700 8.5px ${FS}`;c.fillText('台数計',4,TOT0+11);c.fillText('ToDo',4,TD0+11);
-  for(let k=0;k<6;k++){const y=TD0+16+k*23;c.strokeStyle=RULE_STRONG;c.strokeRect(5,y+6,8,8);c.strokeStyle=RULE;hline(c,18,zw-4,y+19)}
+  for(let k=0;k<6;k++){const y=TD0+16+k*23;c.strokeStyle=RULE_STRONG;c.beginPath();c.roundRect?c.roundRect(5,y+6,8,8,2.5):c.rect(5,y+6,8,8);c.stroke();c.strokeStyle=RULE;hline(c,18,zw-4,y+19)}
   /* 外枠。soft='L'/'R' の辺は土日の境目なので薄い線にする */
   const edge=(x1,y1,x2,y2,col)=>{c.strokeStyle=col;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
   edge(0,0,zw,0,RULE_STRONG);edge(0,COLH,zw,COLH,RULE_STRONG);
@@ -388,10 +443,10 @@ function miniCal(c,mc,x,y,weekDays){
   c.textAlign='center';c.fillStyle=MUTED;c.font=`500 10px ${FS}`;c.fillText('週',x+mc.cw/2,y+36);c.font=`500 11px ${FS}`;
   '月火水木金土日'.split('').forEach((t,i)=>{c.fillStyle=i===5?SAT:i===6?SUN:MUTED;c.fillText(t,x+mc.cw*(i+1)+mc.cw/2,y+36)});
   const wk=new Set(weekDays.map(ymd)),today=ymd(new Date());
-  for(const k of mc.weeks){c.fillStyle='#e6ebf3';c.fillRect(k.x+2,k.y+2,k.w-4,k.h-4);c.fillStyle=ACCENT;c.font=`700 10.5px ${FS}`;c.fillText(String(isoWeek(k.mon)),k.x+k.w/2,k.y+14.5)}
+  for(const k of mc.weeks){c.fillStyle=CHIP;c.beginPath();c.roundRect?c.roundRect(k.x+2,k.y+2,k.w-4,k.h-4,8):c.rect(k.x+2,k.y+2,k.w-4,k.h-4);c.fill();c.fillStyle=ACCENT;c.font=`700 10.5px ${FS}`;c.fillText(String(isoWeek(k.mon)),k.x+k.w/2,k.y+14.5)}
   for(const k of mc.cells){if(wk.has(ymd(k.d))){c.fillStyle=WEEK_TINT;c.fillRect(k.x,k.y,k.w,k.h)}
-    if(ymd(k.d)===today){c.strokeStyle=ACCENT;c.lineWidth=1.2;c.beginPath();c.arc(k.x+k.w/2,k.y+k.h/2,9,0,7);c.stroke()}
-    c.fillStyle=dayColor(k.d);c.font=`500 12px ${FS}`;c.fillText(String(k.d.getDate()),k.x+k.w/2,k.y+15)}
+    const isT=ymd(k.d)===today;if(isT){c.fillStyle=ACCENT;c.beginPath();c.arc(k.x+k.w/2,k.y+k.h/2-1,9.5,0,7);c.fill()}
+    c.fillStyle=isT?'#ffffff':dayColor(k.d);c.font=`500 12px ${FS}`;c.fillText(String(k.d.getDate()),k.x+k.w/2,k.y+15)}
   c.textAlign='left';
 }
 /* 月タブ：タップでその月の1日を含む週へ */
@@ -406,11 +461,14 @@ function monthTabs(year,cur,links,x0,view='week',alt=null){const tabs=[],w=48,g=
   return{draw(c){c.textAlign='center';for(const t of tabs){const on=t.m===cur&&t.yy===year;
     if(t.yl){c.fillStyle=MUTED;c.font=`500 9.5px ${FS}`;c.textAlign='left';c.fillText(String(t.yy),t.r.x+2,t.r.y-4);c.textAlign='center'}
     const sub=!on&&alt&&t.m===alt.m&&t.yy===alt.y;
-    c.fillStyle=on?ACCENT:'#eef1f5';c.beginPath();c.roundRect?c.roundRect(t.r.x,t.r.y,t.r.w,t.r.h,6):c.rect(t.r.x,t.r.y,t.r.w,t.r.h);c.fill();
+    c.fillStyle=on?ACCENT:'#E9EFEB';c.beginPath();c.roundRect?c.roundRect(t.r.x,t.r.y,t.r.w,t.r.h,15):c.rect(t.r.x,t.r.y,t.r.w,t.r.h);c.fill();
     if(sub){c.strokeStyle=ACCENT;c.lineWidth=2;c.beginPath();c.roundRect?c.roundRect(t.r.x+1,t.r.y+1,t.r.w-2,t.r.h-2,5):c.rect(t.r.x+1,t.r.y+1,t.r.w-2,t.r.h-2);c.stroke()}
     c.fillStyle=on?'#ffffff':sub?ACCENT:INK;c.font=`${on||sub?700:500} 13px ${FS}`;c.fillText(`${t.m+1}月`,t.r.x+t.r.w/2,t.r.y+20)}c.textAlign='left'}}}
-function textLink(c,links,txt,xRight,y,go){c.font=`500 13px ${FS}`;const w=c.measureText(txt).width;c.fillStyle=ACCENT;c.textAlign='right';c.fillText(txt,xRight,y);c.textAlign='left';
-  links&&links.push({r:{x:xRight-w-6,y:y-18,w:w+12,h:26},go});return w}
+/* 前後へ移るリンク：丸い札（横の余白12）。札の幅を返す */
+function textLink(c,links,txt,xRight,y,go){c.font=`700 13px ${FS}`;const w=c.measureText(txt).width+24;
+  c.fillStyle=CHIP;c.beginPath();c.roundRect?c.roundRect(xRight-w,y-17,w,24,12):c.rect(xRight-w,y-17,w,24);c.fill();
+  c.fillStyle=ACCENT;c.textAlign='right';c.fillText(txt,xRight-12,y);c.textAlign='left';
+  links&&links.push({r:{x:xRight-w,y:y-18,w,h:26},go});return w}
 function weekPage(d){
   const mon=monday(d),sun=addDays(mon,6),thu=addDays(mon,3),zs=[],links=[],cols=[],today=ymd(new Date());
   let x=76;
@@ -420,21 +478,21 @@ function weekPage(d){
   zs.push({id:'vwgoal:'+ymd(mon),r:goal,zw:RW,zh:200},{id:'vwnote:'+ymd(mon),r:note,zw:RW,zh:540});
   miniLinks(mc,links);
   const pw=addDays(mon,-7),nw=addDays(mon,7),tp=`‹ 前週 ${pw.getMonth()+1}/${pw.getDate()}`,tn=`翌週 ${nw.getMonth()+1}/${nw.getDate()} ›`;
-  {const m=document.createElement('canvas').getContext('2d');m.font=`500 13px ${FS}`;const wn=m.measureText(tn).width,wp=m.measureText(tp).width;
-   links.push({r:{x:1420-wn-6,y:60,w:wn+12,h:24},go:()=>go('week',nw)},{r:{x:1420-wn-24-wp-6,y:60,w:wp+12,h:24},go:()=>go('week',pw)})}
+  {const m=document.createElement('canvas').getContext('2d');m.font=`700 13px ${FS}`;const wn=m.measureText(tn).width+24,wp=m.measureText(tp).width+24;
+   links.push({r:{x:1420-wn,y:58,w:wn,h:28},go:()=>go('week',nw)},{r:{x:1420-wn-8-wp,y:58,w:wp,h:28},go:()=>go('week',pw)})}
   const od=[mon,sun].find(x=>x.getMonth()!==thu.getMonth()),tabs=monthTabs(thu.getFullYear(),thu.getMonth(),links,1420-TAB_N*50,'week',od?{y:od.getFullYear(),m:od.getMonth()}:null);
   return{w:1460,h:1110,zones:zs,links,ev(c){for(const col of cols)drawEvents(c,col.zr,col.w,ymd(col.dd))},fg(c){for(const col of cols)drawTotals(c,col.zr,col.w,strokes('vday:'+ymd(col.dd)))},bg(c){
     const m1=mon.getMonth()+1,m2=sun.getMonth()+1;c.textBaseline='alphabetic';
     c.fillStyle=INK;c.font=`700 40px ${FD}`;const mt=m1===m2?`${m1}月`:`${m1}月 – ${m2}月`;c.fillText(mt,40,58);
     let xx=40+c.measureText(mt).width+16;c.fillStyle=MUTED;c.font=`500 15px ${FS}`;c.fillText(String(mon.getFullYear()),xx,58);
-    xx+=c.measureText('0000').width+20;c.fillStyle=ACCENT;c.font=`700 17px ${FS}`;c.fillText(`第${isoWeek(mon)}週`,xx,58);
-    xx+=c.measureText('第00週').width+14;c.fillStyle=MUTED;c.font=`500 14px ${FS}`;c.fillText(`${m1}.${pad(mon.getDate())} – ${m2}.${pad(sun.getDate())}`,xx,58);
-    tabs.draw(c);{const w=textLink(c,null,tn,1420,76);textLink(c,null,tp,1420-w-24,76)}c.strokeStyle=RULE;c.lineWidth=1;hline(c,40,1420,84);
+    xx+=c.measureText('0000').width+20;c.font=`700 15px ${FS}`;{const wt=`第${isoWeek(mon)}週`,ww=c.measureText(wt).width+24;c.fillStyle=CHIP_HI;c.beginPath();c.roundRect?c.roundRect(xx,39,ww,26,13):c.rect(xx,39,ww,26);c.fill();c.fillStyle=CHIP_INK;c.fillText(wt,xx+12,58);xx+=ww+14}c.fillStyle=MUTED;c.font=`500 14px ${FS}`;c.fillText(`${m1}.${pad(mon.getDate())} – ${m2}.${pad(sun.getDate())}`,xx,58);
+    tabs.draw(c);{const w=textLink(c,null,tn,1420,76);textLink(c,null,tp,1420-w-8,76)}c.strokeStyle=RULE;c.lineWidth=1;hline(c,40,1420,84);
     for(const col of cols){
       const dd=col.dd;c.save();c.beginPath();c.rect(col.x,92,col.w,38);c.clip();
-      const tint=dayTint(dd,col.t);if(tint){c.fillStyle=tint;c.fillRect(col.x,92,col.w,38)}
-      c.fillStyle=dayColor(dd);c.font=`700 22px ${FD}`;const n=String(dd.getDate());c.fillText(n,col.x+6,120);
-      let hx=col.x+10+c.measureText(n).width;c.font=`700 13px ${FS}`;c.fillText(WD[dd.getDay()],hx,119);hx+=c.measureText('月').width+6;
+      const tint=dayTint(dd,col.t);c.fillStyle=tint||'#F2F7F4';c.fillRect(col.x,92,col.w,38)
+      c.font=`700 22px ${FD}`;const n=String(dd.getDate()),nw=c.measureText(n).width;
+      if(col.t){c.fillStyle=ACCENT;c.beginPath();c.roundRect?c.roundRect(col.x+3,99,nw+12,28,14):c.rect(col.x+3,99,nw+12,28);c.fill();c.fillStyle='#ffffff'}else c.fillStyle=dayColor(dd);
+      c.fillText(n,col.x+9,120);let hx=col.x+16+nw;c.fillStyle=dayColor(dd);c.font=`700 13px ${FS}`;c.fillText(WD[dd.getDay()],hx,119);hx+=c.measureText('月').width+6;
       const hn=holiday(dd);if(hn){c.font=`500 10.5px ${FS}`;c.fillText(hn,hx,119)}
       c.fillStyle=MUTED;c.textAlign='right';c.font=`500 14px ${FS}`;c.fillText('›',col.x+col.w-5,119);c.textAlign='left';c.restore();
       dayColBg(c,col.zr,col.w,tint,isWknd(dd),dd.getDay()===6?'R':dd.getDay()===0?'L':'',ymd(dd));
@@ -442,7 +500,7 @@ function weekPage(d){
     miniCal(c,mc,RX,92,cols.map(k=>k.dd));
     c.fillStyle=MUTED;c.font=`700 13px ${FS}`;c.fillText('週の目標',RX,290);c.fillText('ノート',RX,530);
     c.strokeStyle=RULE;c.lineWidth=1;for(let y=goal.y+33;y<goal.y+goal.h;y+=33)hline(c,RX,RX+RW,y);
-    c.strokeStyle=RULE_STRONG;c.strokeRect(goal.x,goal.y,goal.w,goal.h);c.strokeRect(note.x,note.y,note.w,note.h);
+    c.strokeStyle=RULE_STRONG;for(const b of[goal,note]){c.beginPath();c.roundRect?c.roundRect(b.x,b.y,b.w,b.h,14):c.rect(b.x,b.y,b.w,b.h);c.stroke()}
   }};
 }
 function dayPage(d){
@@ -450,7 +508,7 @@ function dayPage(d){
   links.push({r:{x:40,y:220,w:cr.x+cr.w-40,h:30},go:()=>go('week',d)});
   const mc=miniCells(d,1186,14,234);miniLinks(mc,links);
   const tabs=monthTabs(d.getFullYear(),d.getMonth(),links,1170-TAB_N*50,'day'),prev=addDays(d,-1),next=addDays(d,1);
-  const t2=`${next.getMonth()+1}/${next.getDate()} 翌日 ›`,t1=`‹ 前日 ${prev.getMonth()+1}/${prev.getDate()}`;
+  const t2=`翌日 ${next.getMonth()+1}/${next.getDate()} ›`,t1=`‹ 前日 ${prev.getMonth()+1}/${prev.getDate()}`;
   const pg={w:1460,h:Math.ceil(cr.y+cr.h+40),zones:[{id:'vday:'+k,r:cr,zw:w,zh:COLH},{id:'vdfree:'+k,r:mr,zw:mr.w,zh:mr.h}],links,ev(c){drawEvents(c,cr,w,k)},fg(c){drawTotals(c,cr,w,strokes('vday:'+k))},bg(c){
     const col=dayColor(d);c.textBaseline='alphabetic';
     c.fillStyle=col;c.font=`700 64px ${FD}`;const n=String(d.getDate());c.fillText(n,38,88);const nw=c.measureText(n).width;
@@ -458,18 +516,18 @@ function dayPage(d){
     const hn=holiday(d);c.font=`500 15px ${FS}`;c.fillStyle=hn?SUN:MUTED;const sub=hn||`${d.getFullYear()}年`;c.fillText(sub,38+nw+18,84);
     const sw=c.measureText(sub).width;c.fillStyle=ACCENT;c.font=`700 15px ${FS}`;c.fillText(`第${isoWeek(d)}週`,38+nw+30+sw,84);
     tabs.draw(c);miniCal(c,mc,1186,14,[d]);
-    const w2=textLink(c,null,t2,1160,96);textLink(c,null,t1,1160-w2-28,96);
+    const w2=textLink(c,null,t2,1160,96);textLink(c,null,t1,1160-w2-8,96);
     c.strokeStyle=RULE;c.lineWidth=1;hline(c,40,1420,200);
     c.fillStyle=ACCENT;c.font=`700 14px ${FS}`;c.fillText('⇄ 週間ページと連動',40,242);
     c.textAlign='right';c.fillStyle=MUTED;c.font=`500 13px ${FS}`;c.fillText('週間を開く ›',cr.x+cr.w,242);c.textAlign='left';
     dayColBg(c,cr,w,dayTint(d,false),wk,'',k);
     c.fillStyle=MUTED;c.font=`700 14px ${FS}`;c.fillText('メモ',mr.x,242);
     c.strokeStyle=RULE;c.lineWidth=1;for(let y=mr.y+34;y<mr.y+mr.h;y+=34)hline(c,mr.x,mr.x+mr.w,y);
-    c.strokeStyle=RULE_STRONG;c.strokeRect(mr.x,mr.y,mr.w,mr.h);
+    c.strokeStyle=RULE_STRONG;c.beginPath();c.roundRect?c.roundRect(mr.x,mr.y,mr.w,mr.h,14):c.rect(mr.x,mr.y,mr.w,mr.h);c.stroke();
   }};
   /* 前日・翌日リンクの当たり判定（文字幅は描画時と同じ計測で求める） */
-  const m=document.createElement('canvas').getContext('2d');m.font=`500 13px ${FS}`;const w2=m.measureText(t2).width,w1=m.measureText(t1).width;
-  links.push({r:{x:1160-w2-6,y:78,w:w2+12,h:28},go:()=>go('day',next)},{r:{x:1160-w2-28-w1-6,y:78,w:w1+12,h:28},go:()=>go('day',prev)});
+  const m=document.createElement('canvas').getContext('2d');m.font=`700 13px ${FS}`;const w2=m.measureText(t2).width+24,w1=m.measureText(t1).width+24;
+  links.push({r:{x:1160-w2,y:78,w:w2,h:28},go:()=>go('day',next)},{r:{x:1160-w2-8-w1,y:78,w:w1,h:28},go:()=>go('day',prev)});
   return pg;
 }
 /* 月間ページ（見るだけ）。月曜始まりの表。予定と台数計（選択・選択外・全体）を各日に出す。日をタップするとデイリーへ */
@@ -478,12 +536,12 @@ function monthPage(d){
   const weeks=Math.ceil(((first.getDay()+6)%7+last.getDate())/7),X0=40,CW=(1420-X0)/7,Y0=122,CH=(1090-Y0)/weeks,cells=[];
   for(let i=0;i<weeks*7;i++){const dd=addDays(start,i),r={x:X0+(i%7)*CW,y:Y0+Math.floor(i/7)*CH,w:CW,h:CH};cells.push({dd,r,ds:ymd(dd)});links.push({r,go:()=>go('day',dd)})}
   const p=new Date(y,m-1,1),n=new Date(y,m+1,1),tabs=monthTabs(y,m,links,1420-TAB_N*50,'month'),today=ymd(new Date()),tp=`‹ ${p.getMonth()+1}月`,tn=`${n.getMonth()+1}月 ›`;
-  {const q=document.createElement('canvas').getContext('2d');q.font=`500 13px ${FS}`;const wn=q.measureText(tn).width,wp=q.measureText(tp).width;
-   links.push({r:{x:1420-wn-6,y:60,w:wn+12,h:24},go:()=>go('month',n)},{r:{x:1420-wn-24-wp-6,y:60,w:wp+12,h:24},go:()=>go('month',p)})}
+  {const q=document.createElement('canvas').getContext('2d');q.font=`700 13px ${FS}`;const wn=q.measureText(tn).width+24,wp=q.measureText(tp).width+24;
+   links.push({r:{x:1420-wn,y:58,w:wn,h:28},go:()=>go('month',n)},{r:{x:1420-wn-8-wp,y:58,w:wp,h:28},go:()=>go('month',p)})}
   return{w:1460,h:1110,zones:[],links,need:cells.map(k=>'vday:'+k.ds),bg(c){
     c.textBaseline='alphabetic';c.fillStyle=INK;c.font=`700 40px ${FD}`;const mt=`${m+1}月`,mw=c.measureText(mt).width;c.fillText(mt,40,58);
     c.fillStyle=MUTED;c.font=`500 15px ${FS}`;c.fillText(String(y),40+mw+14,58);
-    tabs.draw(c);{const w=textLink(c,null,tn,1420,76);textLink(c,null,tp,1420-w-24,76)}c.strokeStyle=RULE;c.lineWidth=1;hline(c,40,1420,84);
+    tabs.draw(c);{const w=textLink(c,null,tn,1420,76);textLink(c,null,tp,1420-w-8,76)}c.strokeStyle=RULE;c.lineWidth=1;hline(c,40,1420,84);
     '月火水木金土日'.split('').forEach((w,i)=>{c.fillStyle=i===5?SAT:i===6?SUN:MUTED;c.font=`700 14px ${FS}`;c.fillText(w,X0+i*CW+8,110)});
     for(const k of cells)drawMonthCell(c,k.r,k.dd,k.ds,k.dd.getMonth()===m,k.ds===today);
     c.strokeStyle=RULE_STRONG;c.lineWidth=1;c.strokeRect(X0,Y0,CW*7,CH*weeks);
@@ -539,7 +597,7 @@ const KINDS={set:{name:'設置のみ',tot:'#2f5fa3'},kou:{name:'交換',tot:'#b4
 const STC={off:{fill:'#e2ebf7',line:'#7f9cc7',ink:'#1f3d6e',lw:.8},on:{fill:'#fff6bf',line:'#d8b93a',ink:'#5e4b00',lw:1.2}};
 const kindOf=s=>s.kind||(s.k==='out'?'hiki':s.k==='in'?'set':'kou');  // 種類のない古い札は交換として読む（k:'in'|'out' は 10/30 の一時版の札）
 function drawStamp(c,s){const w=s.bw,H=stH(s),y=s.y-H/2,k=STC[s.sel?'on':'off'];c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  c.fillStyle=k.fill;c.strokeStyle=k.line;c.lineWidth=k.lw;c.beginPath();c.roundRect?c.roundRect(s.x,y,w,H,Math.min(6,H/2)):c.rect(s.x,y,w,H);c.fill();c.stroke();
+  c.fillStyle=k.fill;c.strokeStyle=k.line;c.lineWidth=k.lw;c.beginPath();c.roundRect?c.roundRect(s.x,y,w,H,H/2):c.rect(s.x,y,w,H);c.fill();c.stroke();
   c.fillStyle=k.ink;c.font=stFont(s);c.textBaseline='middle';richText(c,stampLabel(s),s.x+stFs(s)*.55,s.y+.5);c.restore()}
 /* 台数計：1段目＝その日の全体（黒）、2段目＝タップした札の合計（赤）、3段目＝それ以外の札の合計（緑）。
    2・3段目はタップした札が1枚でもあるときだけ出す。各段とも種類ごとに分け、札と同じ記号を付ける（交換＝なし → 引上のみ＝− → 設置のみ＝＋） */
@@ -839,9 +897,9 @@ function drawEvents(c,r,zw,ds){const sc=r.w/zw,boxes=[];c.save();c.translate(r.x
       c.fillStyle=col;c.font=`700 7.5px ${FS}`;c.fillText('G',x+3.5,y+9.5);let tx=x+11;c.fillStyle=INK;
       if(!o.e.allDay){c.font=`700 8px ${FS}`;const tt=`${o.e.start}–${o.e.end}`;c.fillText(tt,tx,y+9.5);tx+=c.measureText(tt).width+4}
       c.font=`700 9px ${FS}`;clipText(c,title,tx,y+9.5,x+w-4-tx)}
-    else if(o.e.allDay){c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,y,w,EVH,3):c.rect(x,y,w,EVH);c.fill();c.fillStyle='#fff';c.font=`700 9px ${FS}`;clipText(c,title,x+4,y+9.5,w-7)}
-    else{c.fillStyle=PAPER;c.fillRect(x,y,w,EVH);c.fillStyle=hexA(col,.18);c.fillRect(x,y,w,EVH);c.fillStyle=col;c.fillRect(x,y,2.5,EVH);
-      c.font=`700 8px ${FS}`;const tt=`${o.e.start}–${o.e.end}`;c.fillText(tt,x+5,y+9.5);const tw=c.measureText(tt).width+4;c.font=`700 9px ${FS}`;clipText(c,title,x+5+tw,y+9.5,w-tw-8)}
+    else if(o.e.allDay){c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,y,w,EVH,EVH/2):c.rect(x,y,w,EVH);c.fill();c.fillStyle='#fff';c.font=`700 9px ${FS}`;clipText(c,title,x+4,y+9.5,w-7)}
+    else{const rr=(f)=>{c.fillStyle=f;c.beginPath();c.roundRect?c.roundRect(x,y,w,EVH,EVH/2):c.rect(x,y,w,EVH);c.fill()};rr(PAPER);rr(hexA(col,.16));c.fillStyle=col;c.beginPath();c.arc(x+5,y+EVH/2,2.2,0,7);c.fill();
+      c.font=`700 8px ${FS}`;const tt=`${o.e.start}–${o.e.end}`;c.fillStyle=INK;c.fillText(tt,x+10,y+9.5);const tw=c.measureText(tt).width+4;c.font=`700 9px ${FS}`;clipText(c,title,x+10+tw,y+9.5,w-tw-14)}
     boxes.push({x,y,w,h:EVH,o})});
   if(over){const y=top+(EVMAX-1)*(EVH+1);c.fillStyle=PAPER;c.fillRect(2,y,zw-4,EVH);c.fillStyle=MUTED;c.font=`700 9px ${FS}`;c.fillText(`他${list.length-EVMAX+1}件`,5,y+9.5);boxes.push({x:2,y,w:zw-4,h:EVH,more:list.slice(EVMAX-1)})}
   evBoxes.set(ds,boxes);c.restore()}
