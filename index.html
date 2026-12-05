@@ -531,15 +531,16 @@ const SIGN=/([+−])/,signFont=f=>f.replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(n*.72).t
 function richW(c,s){const f=c.font;let w=0;for(const p of s.split(SIGN)){if(!p)continue;if(p==='+'||p==='−'){c.font=signFont(f);w+=c.measureText(p).width;c.font=f}else w+=c.measureText(p).width}return w}
 function richText(c,s,x,y){const f=c.font,fs=parseFloat(f.match(/(\d+(?:\.\d+)?)px/)[1]),dy=c.textBaseline==='alphabetic'?-fs*.12:0;
   for(const p of s.split(SIGN)){if(!p)continue;if(p==='+'||p==='−'){c.font=signFont(f);c.fillText(p,x,y+dy);x+=c.measureText(p).width;c.font=f}else{c.fillText(p,x,y);x+=c.measureText(p).width}}return x}
-function stampWidth(s){measCtx.font=STF;return richW(measCtx,stampLabel(s))+10}
+const stH=s=>s.sh||STH,stFs=s=>Math.min(11.5,Math.max(9.5,stH(s)*.5)),stFont=s=>`700 ${stFs(s)}px ${FS}`;  // 札の高さと文字の大きさ
+function stampWidth(s){measCtx.font=stFont(s);return richW(measCtx,stampLabel(s))+stFs(s)*1.1}
 /* 札の種類：set＝設置のみ（青）、kou＝交換（オレンジ）、hiki＝引上のみ（緑）。古い札の sel:true は交換として扱う */
 /* 札の色は種類と関係なく、青＝そのまま、薄い黄色＝タップした札（sel:true）。設置のみは「L+1」、引上のみは「L−1」の形で見分ける。緑は使わない */
 const KINDS={set:{name:'設置のみ',tot:'#2f5fa3'},kou:{name:'交換',tot:'#b4620f'},hiki:{name:'引上のみ',tot:'#2f5fa3'}};
 const STC={off:{fill:'#e2ebf7',line:'#7f9cc7',ink:'#1f3d6e',lw:.8},on:{fill:'#fff6bf',line:'#d8b93a',ink:'#5e4b00',lw:1.2}};
 const kindOf=s=>s.kind||(s.k==='out'?'hiki':s.k==='in'?'set':'kou');  // 種類のない古い札は交換として読む（k:'in'|'out' は 10/30 の一時版の札）
-function drawStamp(c,s){const w=s.bw,y=s.y-STH/2,k=STC[s.sel?'on':'off'];c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  c.fillStyle=k.fill;c.strokeStyle=k.line;c.lineWidth=k.lw;c.beginPath();c.roundRect?c.roundRect(s.x,y,w,STH,4):c.rect(s.x,y,w,STH);c.fill();c.stroke();
-  c.fillStyle=k.ink;c.font=STF;c.textBaseline='middle';richText(c,stampLabel(s),s.x+5,s.y+.5);c.restore()}
+function drawStamp(c,s){const w=s.bw,H=stH(s),y=s.y-H/2,k=STC[s.sel?'on':'off'];c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  c.fillStyle=k.fill;c.strokeStyle=k.line;c.lineWidth=k.lw;c.beginPath();c.roundRect?c.roundRect(s.x,y,w,H,Math.min(6,H/2)):c.rect(s.x,y,w,H);c.fill();c.stroke();
+  c.fillStyle=k.ink;c.font=stFont(s);c.textBaseline='middle';richText(c,stampLabel(s),s.x+stFs(s)*.55,s.y+.5);c.restore()}
 /* 台数計：1段目＝その日の全体（黒）、2段目＝タップした札の合計（赤）、3段目＝それ以外の札の合計（緑）。
    2・3段目はタップした札が1枚でもあるときだけ出す。各段とも種類ごとに分け、札と同じ記号を付ける（交換＝なし → 引上のみ＝− → 設置のみ＝＋） */
 function totGroups(list){const sum={kou:{},hiki:{},set:{}},sel={kou:{},hiki:{},set:{}};let any=false;
@@ -581,15 +582,17 @@ function drawStroke(c,s,k=1){
   c.lineWidth=W(p[n*3-1]);c.beginPath();c.moveTo(mx,my);c.lineTo(p[n*3-3],p[n*3-2]);c.stroke();
 }
 /* 台数の札の配置：行の下端にそろえ、その行の右端から左へ順に並べる（置いた順に右から） */
-function snapStampY(y,g){const bot=y<ALLD?ALLD:Math.min(TOT0,T0+Math.max(1,Math.ceil((y-T0)/g))*g);return+(bot-STH/2-2).toFixed(2)}
+/* 札は行の高さいっぱい（上下1.5ずつ空ける）。y は行の中心。行の下端は stampRowBot で求める */
+function stampRowBot(y,g){return y<ALLD?ALLD:Math.min(TOT0,T0+Math.max(1,Math.ceil((y-T0)/g))*g)}
+function snapStampY(y,g){return+(stampRowBot(y,g)-g/2).toFixed(2)}
 function layoutStamps(list,zw,ds){const rows=new Map();
-  for(const s of list){if(s.t!=='stamp')continue;s.y=snapStampY(s.y,rowGap(zw,ds));const k=s.y.toFixed(1);if(!rows.has(k))rows.set(k,[]);rows.get(k).push(s)}
+  const g=rowGap(zw,ds);for(const s of list){if(s.t!=='stamp')continue;s.y=snapStampY(s.y,g);s.sh=+(g-3).toFixed(2);const k=s.y.toFixed(1);if(!rows.has(k))rows.set(k,[]);rows.get(k).push(s)}
   for(const row of rows.values()){let x=zw-3;for(const s of row){s.bw=+stampWidth(s).toFixed(2);x-=s.bw;s.x=Math.max(1,x);x-=2}}}
 function drawZone(c,z,list){if(z.id&&z.id.startsWith('vday:'))layoutStamps(list,z.zw,z.id.slice(5));const s=z.r.w/z.zw;c.save();c.beginPath();c.rect(z.r.x,z.r.y,z.r.w,z.r.h);c.clip();c.translate(z.r.x,z.r.y);c.scale(s,s);const k=wScale(z);for(const st of list)drawStroke(c,st,k);c.restore()}
 const wScale=z=>z.id&&z.id.startsWith('vday:')?z.zw/z.r.w:1;  // 日付の列の線幅は画面上の太さで持つ
 /* 薄い黄色にした札（sel）がある行は、行の背景も薄い黄色にする（行＝札をそろえる行（平日＝26行の罫線、土日＝方眼）。上部の空き欄も1行） */
 function drawSelRows(c){for(const z of cur.zones){if(!z.id.startsWith('vday:'))continue;const s=z.r.w/z.zw,done=new Set();
-  for(const st of strokes(z.id)){if(st.t!=='stamp'||!st.sel)continue;const g=rowGap(z.zw,z.id.slice(5)),bot=+(snapStampY(st.y,g)+STH/2+2).toFixed(2);if(done.has(bot))continue;done.add(bot);
+  for(const st of strokes(z.id)){if(st.t!=='stamp'||!st.sel)continue;const g=rowGap(z.zw,z.id.slice(5)),bot=stampRowBot(st.y,g);if(done.has(bot))continue;done.add(bot);
     const top=bot<=ALLD+.01?0:bot-g;c.fillStyle='rgba(255,226,70,.26)';c.fillRect(z.r.x,z.r.y+top*s,z.r.w,(bot-top)*s)}}}
 function drawMain(){if(!cur)return;ctx.setTransform(K,0,0,K,0,0);ctx.globalCompositeOperation='source-over';ctx.fillStyle=PAPER;ctx.fillRect(0,0,cur.w,cur.h);
   cur.bg(ctx);drawSelRows(ctx);if(cur.ev)cur.ev(ctx);for(const z of cur.zones)drawZone(ctx,z,strokes(z.id));if(cur.fg)cur.fg(ctx)}
@@ -625,7 +628,7 @@ function addPts(e){const evs=(e.getCoalescedEvents&&e.getCoalescedEvents().lengt
     const n=p.length;if(n){const dx=x-p[n-3],dy=y-p[n-2];if(dx*dx+dy*dy<(.35/s)**2)continue;pr=p[n-1]*.6+pr*.4}
     p.push(+x.toFixed(2),+y.toFixed(2),+pr.toFixed(2))}}
 function drawOverlay(){raf=0;if(!act||act.mode!=='draw')return;octx.setTransform(K,0,0,K,0,0);octx.clearRect(0,0,cur.w,cur.h);drawZone(octx,act.z,[act.st])}
-function hit(st,x,y,t){if(st.t==='stamp'||st.t==='todo')return x>=st.x-t&&x<=st.x+st.bw+t&&y>=st.y-STH/2-t&&y<=st.y+STH/2+t;const p=st.p,n=p.length/3,r=t+st.w*.6,r2=r*r;
+function hit(st,x,y,t){if(st.t==='stamp'||st.t==='todo'){const H=st.t==='stamp'?stH(st):STH;return x>=st.x-t&&x<=st.x+st.bw+t&&y>=st.y-H/2-t&&y<=st.y+H/2+t}const p=st.p,n=p.length/3,r=t+st.w*.6,r2=r*r;
   if(n===1)return(p[0]-x)**2+(p[1]-y)**2<=r2;
   for(let i=0;i<n-1;i++){const ax=p[i*3],ay=p[i*3+1],bx=p[i*3+3],by=p[i*3+4],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
     let u=L?((x-ax)*dx+(y-ay)*dy)/L:0;u=u<0?0:u>1?1:u;const ex=ax+u*dx-x,ey=ay+u*dy-y;if(ex*ex+ey*ey<=r2)return true}return false}
@@ -1124,7 +1127,7 @@ function lassoFinish(pts){clearOv();if(pts.length<8)return;
   for(const z of cur.zones){const S=z.r.w/z.zw,zc={id:z.id,r:z.r,zw:z.zw};
     for(const st of strokes(z.id)){let a,b,c,d,ok;
       if(st.p){const n=st.p.length/3;let m=0;a=c=1/0;b=d=-1/0;for(let i=0;i<n;i++){const x=z.r.x+st.p[i*3]*S,y=z.r.y+st.p[i*3+1]*S;if(inside(x,y))m++;a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}ok=m/n>=.6}
-      else{a=z.r.x+st.x*S;b=a+st.bw*S;c=z.r.y+(st.y-STH/2)*S;d=c+STH*S;ok=inside((a+b)/2,(c+d)/2)}
+      else{a=z.r.x+st.x*S;b=a+st.bw*S;c=z.r.y+(st.y-stH(st)/2)*S;d=c+stH(st)*S;ok=inside((a+b)/2,(c+d)/2)}
       if(ok){items.push({z:zc,st,c:{x:(a+b)/2,y:(c+d)/2}});x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d)}}}
   if(!items.length){toast('囲んだ中に動かせるものがありません');return}
   const P=6;lasso={items,box:{x:x0-P,y:y0-P,w:x1-x0+P*2,h:y1-y0+P*2},key:pageKey(),cut:false};
