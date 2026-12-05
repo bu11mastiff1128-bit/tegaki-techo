@@ -526,11 +526,11 @@ const stampExtras=s=>{const a={};for(const u of EXTRAS)if(s.v&&s.v[u])a[u]=s.v[u
 const stampLabel=s=>[...Object.entries(stampSizes(s)).map(([k,a])=>stampText(a,k)),stampText(stampExtras(s))].filter(Boolean).join('・');
 const STF=`700 9.5px ${FS}`,STH=14,TDF=`500 11.5px ${FS}`;
 const measCtx=document.createElement('canvas').getContext('2d');
-/* 「L+1」「L−1」の記号だけ小さく描く（文字の7割強）。幅もそれに合わせて測る */
-const SIGN=/([+−])/,signFont=f=>f.replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(n*.72).toFixed(2)+'px');
-function richW(c,s){const f=c.font;let w=0;for(const p of s.split(SIGN)){if(!p)continue;if(p==='+'||p==='−'){c.font=signFont(f);w+=c.measureText(p).width;c.font=f}else w+=c.measureText(p).width}return w}
+/* 「L+1」「L−1」の記号（文字の7割強）と、札の区切りの「・」（5割強）だけ小さく描く。幅もそれに合わせて測る */
+const SIGN=/([+−・])/,SIGN_K={'+':.72,'−':.72,'・':.55},signFont=(f,k)=>f.replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(n*k).toFixed(2)+'px');
+function richW(c,s){const f=c.font;let w=0;for(const p of s.split(SIGN)){if(!p)continue;const k=SIGN_K[p];if(k){c.font=signFont(f,k);w+=c.measureText(p).width;c.font=f}else w+=c.measureText(p).width}return w}
 function richText(c,s,x,y){const f=c.font,fs=parseFloat(f.match(/(\d+(?:\.\d+)?)px/)[1]),dy=c.textBaseline==='alphabetic'?-fs*.12:0;
-  for(const p of s.split(SIGN)){if(!p)continue;if(p==='+'||p==='−'){c.font=signFont(f);c.fillText(p,x,y+dy);x+=c.measureText(p).width;c.font=f}else{c.fillText(p,x,y);x+=c.measureText(p).width}}return x}
+  for(const p of s.split(SIGN)){if(!p)continue;const k=SIGN_K[p];if(k){c.font=signFont(f,k);c.fillText(p,x,y+dy);x+=c.measureText(p).width;c.font=f}else{c.fillText(p,x,y);x+=c.measureText(p).width}}return x}
 const stH=s=>s.sh||STH,stFs=s=>Math.min(11.5,Math.max(9.5,stH(s)*.5)),stFont=s=>`700 ${stFs(s)}px ${FS}`;  // 札の高さと文字の大きさ
 function stampWidth(s){measCtx.font=stFont(s);return richW(measCtx,stampLabel(s))+stFs(s)*1.1}
 /* 札の種類：set＝設置のみ（青）、kou＝交換（オレンジ）、hiki＝引上のみ（緑）。古い札の sel:true は交換として扱う */
